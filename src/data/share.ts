@@ -93,8 +93,47 @@ export type ShareStore = {
 export const SHARE_RECENT_LIMIT = 8
 const shareRecentKey = (): string => storageKey('infin8-puzzle-share-combos-v1')
 
+/** Shared stems that should not appear in both the hook and the reason. */
+const OVERLAP_STEMS = [
+  'calculator',
+  'focus',
+  '60 second',
+  'minute',
+  'head',
+  'brain',
+  'cheat',
+  'symbol',
+  'train',
+] as const
+
+export function normalizeShareLine(line: string): string {
+  return line
+    .toLowerCase()
+    .replace(/60-seconds?/g, '60 second')
+    .replace(/sixty seconds?/g, '60 second')
+    .replace(/60 seconds?/g, '60 second')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** True when the hook and reason repeat the same idea (calculator, focus, 60 seconds, and similar). */
+export function shareLinesOverlap(hook: string, reason: string): boolean {
+  const a = normalizeShareLine(hook)
+  const b = normalizeShareLine(reason)
+  return OVERLAP_STEMS.some((stem) => a.includes(stem) && b.includes(stem))
+}
+
+export function allowedShareReasons(hook: string): readonly string[] {
+  return SHARE_REASONS.filter((reason) => !shareLinesOverlap(hook, reason))
+}
+
 export function shareComboCount(): number {
-  return SHARE_HOOKS.length * SHARE_REASONS.length * SHARE_ENDINGS.length * SHARE_EMOJIS.length
+  let pairs = 0
+  for (const hook of SHARE_HOOKS) {
+    pairs += allowedShareReasons(hook).length
+  }
+  return pairs * SHARE_ENDINGS.length * SHARE_EMOJIS.length
 }
 
 export function formatSharePost(parts: ShareParts): string {
@@ -132,9 +171,12 @@ function pickIndex(length: number, random: () => number): number {
 }
 
 function randomParts(random: () => number): ShareParts {
+  const hook = SHARE_HOOKS[pickIndex(SHARE_HOOKS.length, random)]
+  const reasons = allowedShareReasons(hook)
+  const reason = reasons[pickIndex(reasons.length, random)] ?? SHARE_REASONS[0]
   return {
-    hook: SHARE_HOOKS[pickIndex(SHARE_HOOKS.length, random)],
-    reason: SHARE_REASONS[pickIndex(SHARE_REASONS.length, random)],
+    hook,
+    reason,
     ending: SHARE_ENDINGS[pickIndex(SHARE_ENDINGS.length, random)],
     emoji: SHARE_EMOJIS[pickIndex(SHARE_EMOJIS.length, random)],
   }

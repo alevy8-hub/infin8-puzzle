@@ -17,7 +17,9 @@ The link is always last, with no `https://` and no seed. The emoji sits on the h
 
 Combinations are picked at random. The last 8 full combinations are stored in localStorage (`infin8-puzzle-share-combos-v1`, or `infin8-puzzle-free-share-combos-v1` in the free build) so the same post is not reused back to back. One combination is chosen when the share panel opens and is reused for every button in that panel.
 
-Total combinations: 15 hooks × 12 reasons × 4 endings × 4 emoji choices (including none) = **2,880**.
+Hook and reason pairs that repeat the same idea are excluded (shared wording such as “calculator”, “focus”, “60 seconds”, “minute”, “head”, “brain”, “cheat”, “symbol”, or “train”). For example, the hook “One puzzle. No calculator.” will not be paired with “No calculator. Just your brain.”
+
+Total combinations: **2,608** (163 allowed hook/reason pairs × 4 endings × 4 emoji choices, including none). Without the overlap filter this would have been 2,880.
 
 ## Hooks (15)
 

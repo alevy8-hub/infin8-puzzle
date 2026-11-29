@@ -17,8 +17,10 @@ import {
   SHARE_PAGE,
   SHARE_REASONS,
   SHARE_RECENT_LIMIT,
+  allowedShareReasons,
   shareComboCount,
   shareComboKey,
+  shareLinesOverlap,
   shareLinkDisplay,
   sharePayload,
   shareUrl,
@@ -67,7 +69,22 @@ console.log('copy')
   check('emoji set includes puzzle, brain, idea, and none', SHARE_EMOJIS.length === 4 && SHARE_EMOJIS[0] === '🧩' && SHARE_EMOJIS[1] === '🧠' && SHARE_EMOJIS[2] === '💡' && SHARE_EMOJIS[3] === '')
   check('iNFiN8 spelling is exact when used', SHARE_HOOKS.some((h) => h.includes('iNFiN8')) && ![...SHARE_HOOKS, ...SHARE_REASONS, ...SHARE_ENDINGS].some((line) => /infin8/i.test(line) && !line.includes('iNFiN8')))
   const combos = shareComboCount()
-  check('combination count is 15×12×4×4', combos === 15 * 12 * 4 * 4, String(combos))
+  check('excludes repeating "calculator" hook + reason', shareLinesOverlap('One puzzle. No calculator.', 'No calculator. Just your brain.'))
+  check('excludes shared "minute" wording', shareLinesOverlap('Take a minute and try this.', 'One minute. No cheating.'))
+  check("excludes shared \"head\" wording", shareLinesOverlap('Work this out in your head.', "Do it in your head. That's the point."))
+  check('excludes shared "60 seconds" and "focus" across those reason lines', shareLinesOverlap('Sharpens your focus in 60 seconds.', 'A 60-second focus break.'))
+  check("allows a hook and reason with no shared phrase", !shareLinesOverlap("Looks easy. It's not.", 'No calculator. Just your brain.'))
+  let pairs = 0
+  let overlapFound = 0
+  for (const hook of SHARE_HOOKS) {
+    const allowed = allowedShareReasons(hook)
+    pairs += allowed.length
+    for (const reason of allowed) {
+      if (shareLinesOverlap(hook, reason)) overlapFound += 1
+    }
+  }
+  check('no allowed hook/reason pair shares a phrase', overlapFound === 0)
+  check('combination count is allowed pairs × 4 endings × 4 emoji', combos === pairs * 4 * 4, String(combos))
 
   const withEmoji: ShareParts = {
     hook: SHARE_HOOKS[0],
@@ -92,6 +109,7 @@ console.log('copy')
     for (const reason of SHARE_REASONS) {
       for (const ending of SHARE_ENDINGS) {
         for (const emoji of SHARE_EMOJIS) {
+          if (shareLinesOverlap(hook, reason)) continue
           const variant = formatSharePost({ hook, reason, ending, emoji })
           const weighted = variant.length - SHARE_PAGE.length + 23
           if (variant.length > maxLen) {
