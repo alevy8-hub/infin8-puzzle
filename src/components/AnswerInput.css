@@ -123,3 +123,7 @@
   cursor: default;
   box-shadow: none;
 }
+
+.in8-answer--spent {
+  gap: 0.55rem;
+}

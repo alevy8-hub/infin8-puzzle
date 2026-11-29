@@ -5,6 +5,8 @@ type AnswerInputProps = {
   selected: number | null
   customValue: string
   disabled?: boolean
+  /** After Check: hide the unused entry field and Check so the result can sit in their place. */
+  spent?: boolean
   onSelectChoice: (value: number) => void
   onCustomChange: (value: string) => void
   onSubmit: () => void
@@ -15,6 +17,7 @@ export function AnswerInput({
   selected,
   customValue,
   disabled = false,
+  spent = false,
   onSelectChoice,
   onCustomChange,
   onSubmit,
@@ -25,7 +28,7 @@ export function AnswerInput({
   const typedOnly = choices.length === 0
 
   return (
-    <div className="in8-answer">
+    <div className={`in8-answer${spent ? ' in8-answer--spent' : ''}`}>
       <p className="in8-answer-label">{typedOnly ? 'Type your answer' : 'Your answer'}</p>
       {typedOnly ? null : (
       <div className="in8-choices" role="group" aria-label="Answer choices">
@@ -47,6 +50,7 @@ export function AnswerInput({
       </div>
       )}
 
+      {spent && !typedOnly ? null : (
       <div className="in8-custom-row">
         {typedOnly ? null : (
           <label className="in8-custom-label" htmlFor="in8-custom-answer">
@@ -61,14 +65,16 @@ export function AnswerInput({
           placeholder="?"
           aria-label={typedOnly ? 'Your answer' : undefined}
           value={customValue}
-          disabled={disabled}
+          disabled={disabled || spent}
           onChange={(e) => onCustomChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && canSubmit) onSubmit()
           }}
         />
       </div>
+      )}
 
+      {spent ? null : (
       <button
         type="button"
         className="in8-submit"
@@ -77,6 +83,7 @@ export function AnswerInput({
       >
         Check
       </button>
+      )}
     </div>
   )
 }

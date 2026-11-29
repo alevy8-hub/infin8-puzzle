@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnswerInput } from './components/AnswerInput'
 import { Feedback, type FeedbackState } from './components/Feedback'
 import { PuzzleBoard } from './components/PuzzleBoard'
@@ -221,6 +221,8 @@ function App() {
   const [selected, setSelected] = useState<number | null>(null)
   const [customValue, setCustomValue] = useState('')
   const [feedback, setFeedback] = useState<FeedbackState>('idle')
+
+  const resultRef = useRef<HTMLDivElement>(null)
   const [points, setPoints] = useState<PointsState>(loadPoints)
   // points from the latest correct answer (null on shared puzzles: no points there)
   const [gain, setGain] = useState<Award | null>(null)
@@ -256,6 +258,26 @@ function App() {
     saveUnlocks(next)
     setUnlocks(next)
   }, [screen, unlocks])
+
+  // After Check, bring Correct/Wrong and Next puzzle into view on a short phone screen.
+  useEffect(() => {
+    if (feedback === 'idle') return
+    const el = resultRef.current
+    if (!el) return
+    let cancelled = false
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const frame = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (!cancelled) {
+          el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' })
+        }
+      })
+    })
+    return () => {
+      cancelled = true
+      window.cancelAnimationFrame(frame)
+    }
+  }, [feedback])
 
   const closeSong = useCallback((id: string) => {
     setSongOpen(null)
@@ -598,6 +620,7 @@ function App() {
           selected={selected}
           customValue={customValue}
           disabled={locked}
+          spent={feedback !== 'idle'}
           onSelectChoice={(v) => {
             setSelected(v)
             setCustomValue('')
@@ -610,41 +633,45 @@ function App() {
           }}
           onSubmit={handleSubmit}
         />
-        <Feedback
-          state={feedback}
-          puzzle={puzzle}
-          gain={gain}
-          onTryAgain={
-            feedback === 'incorrect'
-              ? () => {
-                  setFeedback('idle')
-                  setSelected(null)
-                  setCustomValue('')
-                }
-              : undefined
-          }
-        />
-        {feedback === 'correct' ? (
-          <div className="in8-progress">
-            {isShared ? (
-              <button
-                type="button"
-                className="in8-progress-btn"
-                onClick={() => {
-                  clearSeedFromUrl()
-                  openLevel('beginner')
-                }}
-              >
-                Play iNFiN8 Puzzles
-              </button>
-            ) : (
-              <>
-                <button type="button" className="in8-progress-btn" onClick={handleNext}>
-                  {isLast ? 'Finish round' : 'Next puzzle'}
-                </button>
-                <ShareButton className="in8-progress-btn" onClick={() => setShareOpen(true)} />
-              </>
-            )}
+        {feedback !== 'idle' ? (
+          <div className="in8-result" ref={resultRef}>
+            <Feedback
+              state={feedback}
+              puzzle={puzzle}
+              gain={gain}
+              onTryAgain={
+                feedback === 'incorrect'
+                  ? () => {
+                      setFeedback('idle')
+                      setSelected(null)
+                      setCustomValue('')
+                    }
+                  : undefined
+              }
+            />
+            {feedback === 'correct' ? (
+              <div className="in8-progress">
+                {isShared ? (
+                  <button
+                    type="button"
+                    className="in8-progress-btn"
+                    onClick={() => {
+                      clearSeedFromUrl()
+                      openLevel('beginner')
+                    }}
+                  >
+                    Play iNFiN8 Puzzles
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="in8-progress-btn" onClick={handleNext}>
+                      {isLast ? 'Finish round' : 'Next puzzle'}
+                    </button>
+                    <ShareButton className="in8-progress-btn" onClick={() => setShareOpen(true)} />
+                  </>
+                )}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </main>

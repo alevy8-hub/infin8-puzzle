@@ -85,6 +85,15 @@
   border-bottom: 1px solid rgba(212, 175, 55, 0.25);
 }
 
+/* Correct/Wrong + Next/Share, scrolled into view after Check on a short phone. */
+.in8-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: 100%;
+  scroll-margin-bottom: 1rem;
+}
+
 .in8-progress {
   display: flex;
   flex-direction: column;
