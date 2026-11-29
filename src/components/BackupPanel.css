@@ -1,0 +1,148 @@
+/* Backup uses the Share panel shell; these are the extra bits. */
+.in8-backup-btn {
+  appearance: none;
+  background: none;
+  border: none;
+  color: rgba(212, 175, 55, 0.85);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  min-height: 40px;
+  padding: 0 0.25rem;
+  cursor: pointer;
+}
+
+.in8-backup-btn:focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 2px;
+}
+
+.in8-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+}
+
+.in8-undo-banner {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0 auto 0.7rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  border: 1.5px solid #d4af37;
+  background: #111;
+  color: #f5f5f5;
+  box-sizing: border-box;
+}
+
+.in8-undo-banner p {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.in8-undo-banner button {
+  appearance: none;
+  background: none;
+  border: none;
+  color: #d4af37;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  min-height: 40px;
+  padding: 0 0.2rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.in8-backup-lead {
+  margin: 0 0 0.8rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: rgba(245, 245, 245, 0.75);
+}
+
+.in8-backup-label {
+  display: block;
+  margin: 1rem 0 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #d4af37;
+}
+
+.in8-backup-paste,
+.in8-backup-manual {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 0.7rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  background: #050505;
+  color: #f5f5f5;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  word-break: break-all;
+  resize: vertical;
+}
+
+.in8-backup-paste:focus,
+.in8-backup-manual:focus {
+  outline: 2px solid #d4af37;
+  outline-offset: 1px;
+}
+
+.in8-backup-summary {
+  margin: 0 0 0.7rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  background: rgba(212, 175, 55, 0.06);
+  color: #f5f5f5;
+}
+
+.in8-backup-summary p {
+  margin: 0 0 0.3rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.in8-backup-summary p:last-child {
+  margin-bottom: 0;
+}
+
+.in8-backup-error {
+  margin: 0 0 0.65rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #f5f5f5;
+}
+
+.in8-backup-panel .in8-share-native,
+.in8-backup-panel .in8-share-copy {
+  width: 100%;
+}
+
+.in8-backup-panel .in8-share-copy:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.in8-backup-undo {
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.in8-header-start > .in8-backup-btn {
+  margin: 0 0 0.85rem;
+}

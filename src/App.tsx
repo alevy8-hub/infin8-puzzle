@@ -15,6 +15,8 @@ import { puzzleOrdinal, sharePayload, type SharePayload } from './data/share'
 import { loadUnlocks, saveUnlocks, SONG_1, SONGS, withEarnedUnlocks, type Unlocks } from './data/songs'
 import { SongCard, SongProgress } from './components/SongUnlock'
 import { ShareButton, SharePanel } from './components/SharePanel'
+import { BackupButton, BackupPanel } from './components/BackupPanel'
+import { hasRestoreUndo, undoRestore } from './data/backup'
 import './App.css'
 
 type Screen = 'start' | 'playing' | 'round-complete' | 'shared'
@@ -239,6 +241,7 @@ function App() {
   // id of the song opened from "My songs" (replay)
   const [songOpen, setSongOpen] = useState<string | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
+  const [backupOpen, setBackupOpen] = useState(false)
   // newly earned songs celebrate one at a time, in unlock order
   const celebrateSong = SONGS.find((s) => unlocks[s.id] && !unlocks[s.id].seen) ?? null
 
@@ -310,6 +313,23 @@ function App() {
   })()
   const share = currentShare ?? roundShare
   const shareUi = shareOpen && share ? <SharePanel payload={share} onClose={() => setShareOpen(false)} /> : null
+  const backupUi = backupOpen ? (
+    <BackupPanel onClose={() => setBackupOpen(false)} onApplied={() => window.location.reload()} />
+  ) : null
+  const undoBanner = hasRestoreUndo() ? (
+    <div className="in8-undo-banner" role="status">
+      <p>Backup restored.</p>
+      <button
+        type="button"
+        onClick={() => {
+          const result = undoRestore()
+          if (result.ok) window.location.reload()
+        }}
+      >
+        Undo restore
+      </button>
+    </div>
+  ) : null
 
   const songCard = cardSong ? (
     <SongCard
@@ -445,8 +465,10 @@ function App() {
         <header className="in8-header in8-header-start">
           <Brand />
           <p className="in8-series">Puzzle Series</p>
+          {undoBanner}
           <PointsRow points={points} />
           {songRow}
+          <BackupButton onClick={() => setBackupOpen(true)} />
           <p className="in8-pick">{FREE ? 'Free · my original 8 Beginner puzzles' : 'Choose your level · new puzzles every round'}</p>
           <ul className="in8-sections">
             {levels.map((l, i) => {
@@ -477,6 +499,7 @@ function App() {
         <Footer />
         {songCard}
       {shareUi}
+      {backupUi}
       </div>
     )
   }
@@ -496,6 +519,7 @@ function App() {
               Want unlimited? Endless Beginner, Intermediate and Advanced puzzles with points and daily streaks, plus
               my book deep dives.
             </p>
+            {undoBanner}
             {songRow}
             <div className="in8-complete-actions">
               <a className="in8-submit in8-share" href={SUBSCRIBE_URL} target="_blank" rel="noopener noreferrer">
@@ -508,12 +532,14 @@ function App() {
               <button type="button" className="in8-link-btn" onClick={goHome}>
                 Home
               </button>
+              <BackupButton className="in8-link-btn" onClick={() => setBackupOpen(true)} />
             </div>
           </div>
         </header>
         <Footer />
         {songCard}
       {shareUi}
+      {backupUi}
       </div>
     )
   }
@@ -548,6 +574,7 @@ function App() {
             Best {lp.bestScore ?? last.firstTry}/{ROUND_SIZE} · {lp.roundsCleared} round
             {lp.roundsCleared === 1 ? '' : 's'} cleared
           </p>
+          {undoBanner}
           {songRow}
           <div className="in8-complete-actions">
             <button type="button" className="in8-progress-btn" onClick={() => setShareOpen(true)}>
@@ -564,11 +591,13 @@ function App() {
             <button type="button" className="in8-link-btn" onClick={goHome}>
               All levels
             </button>
+            <BackupButton className="in8-link-btn" onClick={() => setBackupOpen(true)} />
           </div>
         </header>
         <Footer />
         {songCard}
       {shareUi}
+      {backupUi}
       </div>
     )
   }
@@ -595,6 +624,7 @@ function App() {
   return (
     <div className={appClass()}>
       <header className="in8-header">
+        {undoBanner}
         <div className="in8-topbar">
           {FREE ? (
             <button type="button" className="in8-back" onClick={goHome} aria-label="Back to levels">
@@ -603,7 +633,10 @@ function App() {
           ) : (
             <PointsRow points={points} />
           )}
-          <ShareButton onClick={() => setShareOpen(true)} />
+          <div className="in8-topbar-actions">
+            <BackupButton onClick={() => setBackupOpen(true)} />
+            <ShareButton onClick={() => setShareOpen(true)} />
+          </div>
         </div>
         {!FREE ? <LevelTabs current={levelId} onPick={openLevel} /> : null}
         <Brand />
@@ -679,6 +712,7 @@ function App() {
       <Footer />
       {songCard}
       {shareUi}
+      {backupUi}
     </div>
   )
 }
