@@ -15,6 +15,7 @@
 .in8-share-btn:focus-visible,
 .in8-share-close:focus-visible,
 .in8-share-native:focus-visible,
+.in8-share-image:focus-visible,
 .in8-share-save:focus-visible,
 .in8-share-copy:focus-visible,
 .in8-share-net:focus-visible {
@@ -132,12 +133,14 @@
 }
 
 .in8-share-native,
+.in8-share-image,
 .in8-share-save,
 .in8-share-copy {
   grid-column: 1 / -1;
 }
 
 .in8-share-native,
+.in8-share-image,
 .in8-share-save,
 .in8-share-copy,
 .in8-share-net {
@@ -167,6 +170,7 @@
 }
 
 .in8-share-native:hover,
+.in8-share-image:hover,
 .in8-share-save:hover,
 .in8-share-copy:hover,
 .in8-share-net:hover {
@@ -177,10 +181,23 @@
   background: #e0c05a;
 }
 
+.in8-share-toast {
+  margin: 0.75rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  border: 1.5px solid #d4af37;
+  background: #111;
+  color: #f5f5f5;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .in8-share-hint {
-  margin: 0.85rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.45;
+  margin: 0.65rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.4;
   letter-spacing: 0.02em;
   color: rgba(245, 245, 245, 0.55);
   text-align: center;

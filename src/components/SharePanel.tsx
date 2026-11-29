@@ -37,6 +37,8 @@ export function SharePanel({ payload, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const [copied, setCopied] = useState(false)
   const [showManual, setShowManual] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<number>(0)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [imageBlob, setImageBlob] = useState<Blob | null>(null)
   const [imageError, setImageError] = useState(false)
@@ -54,6 +56,7 @@ export function SharePanel({ payload, onClose }: Props) {
     return () => {
       document.body.style.overflow = prev
       window.removeEventListener('keydown', onKey)
+      window.clearTimeout(toastTimer.current)
     }
   }, [onClose])
 
@@ -84,6 +87,20 @@ export function SharePanel({ payload, onClose }: Props) {
     }
   }, [payload])
 
+  const showToast = (message: string) => {
+    window.clearTimeout(toastTimer.current)
+    setToast(message)
+  }
+
+  const clearToastLater = () => {
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 8000)
+  }
+
+  // Share… keeps the current payload (title + post text + image, no url) so
+  // X still gets the text and picture in one post. Facebook, LinkedIn and
+  // Instagram drop the image when text is included, so Share image… copies
+  // the post, toasts a paste reminder, and shares the file only.
   const onNative = async () => {
     const post = sharePost(payload.seed)
     // text already includes the link after a blank line; don't also pass url or some sheets put the link first
@@ -114,6 +131,31 @@ export function SharePanel({ payload, onClose }: Props) {
       /* dismissed or blocked */
     }
   }
+
+  const onShareImage = async () => {
+    if (!imageBlob) return
+    const post = sharePost(payload.seed)
+    const file = await shareImageFile(imageBlob)
+    if (!canShareFiles([file])) return
+    const copiedOk = await copyText(post)
+    showToast(
+      copiedOk
+        ? 'Post text copied. Paste it in your post.'
+        : 'Couldn’t copy the text. Use Copy link, then share the image.',
+    )
+    try {
+      await navigator.share({ files: [file] })
+    } catch (err) {
+      if (isAbort(err)) {
+        clearToastLater()
+        return
+      }
+      showToast('Couldn’t share the image. Save it and attach it to your post.')
+    }
+    clearToastLater()
+  }
+
+  const canShareImage = Boolean(imageBlob && canShareFiles())
 
   const onSave = () => {
     if (!imageUrl) return
@@ -180,10 +222,20 @@ export function SharePanel({ payload, onClose }: Props) {
           {post.slice(0, post.lastIndexOf(SHARE_PAGE))}
           <span className="in8-share-preview-link">{SHARE_PAGE}</span>
         </p>
+        {toast ? (
+          <p className="in8-share-toast" role="status" aria-live="polite">
+            {toast}
+          </p>
+        ) : null}
         <div className="in8-share-actions">
           {native ? (
             <button type="button" className="in8-share-native" onClick={onNative}>
               Share…
+            </button>
+          ) : null}
+          {native && canShareImage ? (
+            <button type="button" className="in8-share-image" onClick={onShareImage}>
+              Share image…
             </button>
           ) : null}
           {imageUrl ? (
@@ -210,7 +262,9 @@ export function SharePanel({ payload, onClose }: Props) {
         </div>
         <p className="in8-share-hint">
           {native
-            ? 'Share… includes the puzzle image. You can also save the image or copy the link.'
+            ? canShareImage
+              ? 'Share… is best for X: text and image in one post. For Facebook, LinkedIn, or Instagram, use Share image… and paste the text under the picture.'
+              : 'Share… includes the puzzle image. You can also save the image or copy the link.'
             : 'Save the puzzle image and copy the link to share it.'}
         </p>
         {showManual ? (
