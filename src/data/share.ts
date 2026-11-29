@@ -3,6 +3,7 @@
  * Override with VITE_SHARE_ORIGIN when building a preview (so the card meta is on the same path).
  * Live builds leave this unset and share the subscriber root.
  */
+import { storageKey } from './mode'
 import type { Puzzle } from './puzzles'
 
 const SHARE_ORIGIN =
@@ -30,46 +31,149 @@ export function shareLabel(ordinal: number | null): string {
 /** Public site path shown in every share post. No https://, no seed. */
 export const SHARE_PAGE = 'djalevy8.com/free'
 
-/** Rotating first lines. The same puzzle seed always gets the same hook. */
+/** Opening hooks. Existing two kept first; the third existing hook is kept too. */
 export const SHARE_HOOKS = [
   'Most people get this wrong on the first try.',
   "Looks easy. It's not.",
   'Only a few get this on the first try.',
+  'Try this one without a calculator.',
+  'This one looks simple until you try it.',
+  'Can you solve it?',
+  'One puzzle. No calculator.',
+  'See if you can work this out.',
+  'A quick puzzle when you have a minute.',
+  'Work this out in your head.',
+  "This one's trickier than it looks.",
+  'Take a minute and try this.',
+  'A symbol puzzle from iNFiN8.',
+  "Your turn. What's the answer?",
+  'Try this in your head first.',
 ] as const
 
-/** One reason line, rotated independently of the hook. */
+/** One reason line. The original three are kept first. */
 export const SHARE_REASONS = [
   'No calculator. Just your brain.',
   'Sharpens your focus in 60 seconds.',
   'Quick brain training. No cheating.',
+  'Sixty seconds. No calculator.',
+  "Do it in your head. That's the point.",
+  'Brain training you can do in a minute.',
+  'No calculator. No shortcuts.',
+  'A 60-second focus break.',
+  'Short enough to try right now.',
+  'Just you, the symbols, and your head.',
+  'Train your focus. No calculator needed.',
+  'One minute. No cheating.',
 ] as const
 
-/** FNV-1a, stable across sessions and builds. */
-function fnv1a(value: string): number {
-  let hash = 2166136261
-  for (let i = 0; i < value.length; i += 1) {
-    hash ^= value.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
+/** Closing lines. The original is first. */
+export const SHARE_ENDINGS = [
+  'Nothing to lose. Everything to gain.',
+  "Nothing to lose. It's free.",
+  'Free to try. Nothing to lose.',
+  'No cost. Just a puzzle.',
+] as const
+
+/** Puzzle/brain emoji after the hook. Empty string means no emoji. */
+export const SHARE_EMOJIS = ['🧩', '🧠', '💡', ''] as const
+
+export type ShareParts = {
+  hook: string
+  reason: string
+  ending: string
+  emoji: string
+}
+
+export type ShareStore = {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+/** How many recent full combinations to remember so shares don't repeat back to back. */
+export const SHARE_RECENT_LIMIT = 8
+const shareRecentKey = (): string => storageKey('infin8-puzzle-share-combos-v1')
+
+export function shareComboCount(): number {
+  return SHARE_HOOKS.length * SHARE_REASONS.length * SHARE_ENDINGS.length * SHARE_EMOJIS.length
+}
+
+export function formatSharePost(parts: ShareParts): string {
+  const hookLine = parts.emoji ? `${parts.hook} ${parts.emoji}` : parts.hook
+  return `${hookLine}\n\n${parts.reason}\n\n${parts.ending}\n${SHARE_PAGE}`
+}
+
+export function shareComboKey(parts: ShareParts): string {
+  return [parts.hook, parts.reason, parts.ending, parts.emoji].join('\n')
+}
+
+function readRecent(store: ShareStore | null): string[] {
+  if (!store) return []
+  try {
+    const raw = store.getItem(shareRecentKey())
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as unknown
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
   }
-  return hash >>> 0
 }
 
-export function hookForSeed(seed: string): string {
-  return SHARE_HOOKS[fnv1a(seed) % SHARE_HOOKS.length]
+function writeRecent(store: ShareStore | null, keys: string[]): void {
+  if (!store) return
+  try {
+    store.setItem(shareRecentKey(), JSON.stringify(keys.slice(-SHARE_RECENT_LIMIT)))
+  } catch {
+    /* private mode or quota */
+  }
 }
 
-/** Salted separately so the reason is not locked to the hook index. */
-export function reasonForSeed(seed: string): string {
-  return SHARE_REASONS[fnv1a(`${seed}:reason`) % SHARE_REASONS.length]
+function pickIndex(length: number, random: () => number): number {
+  return Math.min(length - 1, Math.floor(random() * length))
+}
+
+function randomParts(random: () => number): ShareParts {
+  return {
+    hook: SHARE_HOOKS[pickIndex(SHARE_HOOKS.length, random)],
+    reason: SHARE_REASONS[pickIndex(SHARE_REASONS.length, random)],
+    ending: SHARE_ENDINGS[pickIndex(SHARE_ENDINGS.length, random)],
+    emoji: SHARE_EMOJIS[pickIndex(SHARE_EMOJIS.length, random)],
+  }
+}
+
+/** New random combination, skipping the last few stored in localStorage. */
+export function rollShareParts(opts?: { store?: ShareStore | null; random?: () => number }): ShareParts {
+  const random = opts?.random ?? Math.random
+  let store = opts?.store
+  if (store === undefined) {
+    try {
+      store = typeof localStorage === 'undefined' ? null : localStorage
+    } catch {
+      store = null
+    }
+  } else if (store === null) {
+    store = null
+  }
+
+  const recent = readRecent(store ?? null)
+  let parts = randomParts(random)
+  for (let i = 0; i < 24; i += 1) {
+    if (!recent.includes(shareComboKey(parts))) break
+    parts = randomParts(random)
+  }
+  writeRecent(store ?? null, [...recent, shareComboKey(parts)])
+  return parts
+}
+
+export function rollSharePost(opts?: { store?: ShareStore | null; random?: () => number }): string {
+  return formatSharePost(rollShareParts(opts))
 }
 
 export function shareLinkDisplay(_url?: string): string {
   return SHARE_PAGE
 }
 
-/** Full post for the native sheet, Copy link, and the panel preview. Line breaks are exact. */
-export function sharePost(seed: string): string {
-  return `${hookForSeed(seed)} 🧩\n\n${reasonForSeed(seed)}\n\nNothing to lose. Everything to gain.\n${SHARE_PAGE}`
+export function sharePost(parts: ShareParts): string {
+  return formatSharePost(parts)
 }
 
 export function shareUrl(seed: string, site = SITE_URL): string {
@@ -85,7 +189,7 @@ export function sharePayload(
   const site = opts?.site ?? SITE_URL
   return {
     label: shareLabel(ordinal),
-    text: hookForSeed(seed),
+    text: SHARE_HOOKS[0],
     url: shareUrl(seed, site),
     seed,
     puzzle: opts?.puzzle,
@@ -95,14 +199,13 @@ export function sharePayload(
 
 export type IntentName = 'x' | 'facebook' | 'threads' | 'whatsapp' | 'reddit'
 
-export function intentUrls(seed: string, url: string): Record<IntentName, string> {
-  const post = sharePost(seed)
+export function intentUrls(post: string, url: string, hook: string): Record<IntentName, string> {
   return {
     x: `https://x.com/intent/post?text=${encodeURIComponent(post)}`,
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
     threads: `https://www.threads.net/intent/post?text=${encodeURIComponent(post)}`,
     whatsapp: `https://wa.me/?text=${encodeURIComponent(post)}`,
-    reddit: `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(hookForSeed(seed))}`,
+    reddit: `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(hook)}`,
   }
 }
 

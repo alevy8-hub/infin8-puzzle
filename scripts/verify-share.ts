@@ -7,18 +7,24 @@ import { roundPuzzle } from '../src/data/levels'
 import { beginnerPuzzles } from '../src/data/puzzles'
 import { puzzleSeed } from '../src/data/random'
 import {
-  hookForSeed,
+  formatSharePost,
   intentUrls,
   puzzleOrdinal,
-  reasonForSeed,
+  rollShareParts,
+  SHARE_EMOJIS,
+  SHARE_ENDINGS,
   SHARE_HOOKS,
   SHARE_PAGE,
   SHARE_REASONS,
+  SHARE_RECENT_LIMIT,
+  shareComboCount,
+  shareComboKey,
   shareLinkDisplay,
   sharePayload,
-  sharePost,
   shareUrl,
   SITE_URL,
+  type ShareParts,
+  type ShareStore,
 } from '../src/data/share'
 import { SHARE_FOOTER_TEXT, shareFinalRow } from '../src/data/shareImage'
 
@@ -36,38 +42,85 @@ const puzzleFromSeed = (code: string) => {
   return { level: parsed.level, puzzle: generatePuzzle(parsed.level, parsed.seed) }
 }
 
+function memoryStore(): ShareStore & { data: Record<string, string> } {
+  const data: Record<string, string> = {}
+  return {
+    data,
+    getItem: (key) => (key in data ? data[key] : null),
+    setItem: (key, value) => {
+      data[key] = value
+    },
+  }
+}
+
 console.log('copy')
 {
-  const expected = (hook: string, reason: string) =>
-    `${hook} 🧩\n\n${reason}\n\nNothing to lose. Everything to gain.\n${SHARE_PAGE}`
+  check('15 hooks', SHARE_HOOKS.length === 15, String(SHARE_HOOKS.length))
+  check('kept hook 1', SHARE_HOOKS[0] === 'Most people get this wrong on the first try.')
+  check("kept hook 2", SHARE_HOOKS[1] === "Looks easy. It's not.")
+  check('kept hook 3', SHARE_HOOKS[2] === 'Only a few get this on the first try.')
+  check('12 reasons', SHARE_REASONS.length === 12, String(SHARE_REASONS.length))
+  check('kept reason 1', SHARE_REASONS[0] === 'No calculator. Just your brain.')
+  check('kept reason 2', SHARE_REASONS[1] === 'Sharpens your focus in 60 seconds.')
+  check('kept reason 3', SHARE_REASONS[2] === 'Quick brain training. No cheating.')
+  check('4 endings, original first', SHARE_ENDINGS.length === 4 && SHARE_ENDINGS[0] === 'Nothing to lose. Everything to gain.', String(SHARE_ENDINGS.length))
+  check('emoji set includes puzzle, brain, idea, and none', SHARE_EMOJIS.length === 4 && SHARE_EMOJIS[0] === '🧩' && SHARE_EMOJIS[1] === '🧠' && SHARE_EMOJIS[2] === '💡' && SHARE_EMOJIS[3] === '')
+  check('iNFiN8 spelling is exact when used', SHARE_HOOKS.some((h) => h.includes('iNFiN8')) && ![...SHARE_HOOKS, ...SHARE_REASONS, ...SHARE_ENDINGS].some((line) => /infin8/i.test(line) && !line.includes('iNFiN8')))
+  const combos = shareComboCount()
+  check('combination count is 15×12×4×4', combos === 15 * 12 * 4 * 4, String(combos))
 
-  check('three exact hooks', SHARE_HOOKS.length === 3 && SHARE_HOOKS[0] === 'Most people get this wrong on the first try.' && SHARE_HOOKS[1] === "Looks easy. It's not." && SHARE_HOOKS[2] === 'Only a few get this on the first try.')
-  check('three exact reasons', SHARE_REASONS.length === 3 && SHARE_REASONS[0] === 'No calculator. Just your brain.' && SHARE_REASONS[1] === 'Sharpens your focus in 60 seconds.' && SHARE_REASONS[2] === 'Quick brain training. No cheating.')
-  check('same seed always gets the same hook and reason', hookForSeed('001') === hookForSeed('001') && reasonForSeed('001') === reasonForSeed('001') && hookForSeed('I-482913') === hookForSeed('I-482913') && reasonForSeed('I-482913') === reasonForSeed('I-482913'))
-  const freeHooks = new Set(beginnerPuzzles.map((p) => hookForSeed(p.id)))
-  const freeReasons = new Set(beginnerPuzzles.map((p) => reasonForSeed(p.id)))
-  check('the free 8 are not all the same hook', freeHooks.size > 1, [...freeHooks].join(' | '))
-  check('the free 8 are not all the same reason', freeReasons.size > 1, [...freeReasons].join(' | '))
-  const paired = beginnerPuzzles.some((p) => SHARE_HOOKS.indexOf(hookForSeed(p.id) as (typeof SHARE_HOOKS)[number]) !== SHARE_REASONS.indexOf(reasonForSeed(p.id) as (typeof SHARE_REASONS)[number]))
-  check('hook and reason are not locked to the same index', paired)
-
-  const url = shareUrl('001')
-  const hook = hookForSeed('001')
-  const reason = reasonForSeed('001')
-  const post = sharePost('001')
-  check('display link is exactly djalevy8.com/free', shareLinkDisplay(url) === SHARE_PAGE)
-  check("post matches DJ's layout exactly", post === expected(hook, reason), JSON.stringify(post))
+  const withEmoji: ShareParts = {
+    hook: SHARE_HOOKS[0],
+    reason: SHARE_REASONS[0],
+    ending: SHARE_ENDINGS[0],
+    emoji: '🧩',
+  }
+  const noEmoji: ShareParts = { ...withEmoji, emoji: '' }
+  const post = formatSharePost(withEmoji)
+  const bare = formatSharePost(noEmoji)
+  check('display link is exactly djalevy8.com/free', shareLinkDisplay() === SHARE_PAGE)
+  check('layout with emoji', post === `${SHARE_HOOKS[0]} 🧩\n\n${SHARE_REASONS[0]}\n\n${SHARE_ENDINGS[0]}\n${SHARE_PAGE}`, JSON.stringify(post))
+  check('layout without emoji has no trailing space on the hook', bare === `${SHARE_HOOKS[0]}\n\n${SHARE_REASONS[0]}\n\n${SHARE_ENDINGS[0]}\n${SHARE_PAGE}`, JSON.stringify(bare))
   check('post has one reason line, not two body lines', (post.match(/\n\n/g) || []).length === 2)
-  check('post starts with the hook and a puzzle emoji, then a blank line', post.startsWith(`${hook} 🧩\n\n`))
   check('link is the last line, no https:// or github.io', post.endsWith(`\n${SHARE_PAGE}`) && !post.includes('https://') && !post.includes('github.io'))
 
-  for (const h of SHARE_HOOKS) {
-    for (const r of SHARE_REASONS) {
-      const variant = expected(h, r)
-      const weighted = variant.length - SHARE_PAGE.length + 23
-      check(`under 280 chars`, variant.length <= 280 && weighted <= 280, `len=${variant.length} x=${weighted}`)
+  let maxLen = 0
+  let maxWeighted = 0
+  let maxPost = ''
+  let allOk = true
+  for (const hook of SHARE_HOOKS) {
+    for (const reason of SHARE_REASONS) {
+      for (const ending of SHARE_ENDINGS) {
+        for (const emoji of SHARE_EMOJIS) {
+          const variant = formatSharePost({ hook, reason, ending, emoji })
+          const weighted = variant.length - SHARE_PAGE.length + 23
+          if (variant.length > maxLen) {
+            maxLen = variant.length
+            maxPost = variant
+          }
+          if (weighted > maxWeighted) maxWeighted = weighted
+          if (variant.length > 280 || weighted > 280 || !variant.endsWith(`\n${SHARE_PAGE}`) || variant.includes('https://')) {
+            allOk = false
+          }
+        }
+      }
     }
   }
+  check('every combination is under 280 characters', allOk, `max=${maxLen} x=${maxWeighted}`)
+
+  const store = memoryStore()
+  const first = rollShareParts({ store, random: () => 0 })
+  const firstKey = shareComboKey(first)
+  let i = 0
+  const seq = [0, 0, 0, 0, 0, 0, 0, 0, 0.99, 0, 0, 0]
+  const second = rollShareParts({
+    store,
+    random: () => seq[Math.min(i++, seq.length - 1)] ?? 0.99,
+  })
+  check('does not repeat the same full combination back to back', shareComboKey(second) !== firstKey, shareComboKey(second))
+  const saved = JSON.parse(Object.values(store.data)[0] || '[]') as string[]
+  check('remembers the last few combinations', saved.length === 2 && saved[0] === firstKey && saved[1] === shareComboKey(second), JSON.stringify(saved))
+  check('recent list is capped', SHARE_RECENT_LIMIT === 8)
 }
 
 console.log('links')
@@ -83,10 +136,16 @@ console.log('links')
     preview,
   )
   const p = sharePayload('I-482913', 9)
-  const intents = intentUrls(p.seed, p.url)
-  const encodedPost = encodeURIComponent(sharePost(p.seed))
-  check('payload text is the hook for this seed', p.text === hookForSeed(p.seed), p.text)
-  check('X intent', intents.x === `https://x.com/intent/post?text=${encodedPost}`, intents.x)
+  const sample: ShareParts = {
+    hook: SHARE_HOOKS[0],
+    reason: SHARE_REASONS[1],
+    ending: SHARE_ENDINGS[0],
+    emoji: '🧩',
+  }
+  const post = formatSharePost(sample)
+  const intents = intentUrls(post, p.url, sample.hook)
+  const encodedPost = encodeURIComponent(post)
+  check('X intent uses the rolled post', intents.x === `https://x.com/intent/post?text=${encodedPost}`, intents.x)
   check(
     'Facebook intent stays URL-only',
     intents.facebook === `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(p.url)}`,
@@ -102,8 +161,8 @@ console.log('links')
   )
   const xText = decodeURIComponent(new URL(intents.x).searchParams.get('text') || '')
   check(
-    'decoded X text is the full post for this seed',
-    xText === sharePost(p.seed),
+    'decoded X text is the full rolled post',
+    xText === post,
     JSON.stringify(xText),
   )
   check('decoded X text has no https:// and no github.io', !xText.includes('https://') && !xText.includes('github.io'))

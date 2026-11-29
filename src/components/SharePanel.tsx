@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { canNativeShare, canShareFiles, copyText, intentUrls, SHARE_PAGE, sharePost, type SharePayload } from '../data/share'
+import { canNativeShare, canShareFiles, copyText, formatSharePost, intentUrls, rollShareParts, SHARE_PAGE, type SharePayload } from '../data/share'
 import { renderPuzzleShareImage, shareImageFile } from '../data/shareImage'
 import './SharePanel.css'
 
@@ -42,8 +42,15 @@ export function SharePanel({ payload, onClose }: Props) {
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [imageBlob, setImageBlob] = useState<Blob | null>(null)
   const [imageError, setImageError] = useState(false)
+  const [parts, setParts] = useState(() => rollShareParts())
+  const rolledFor = useRef(payload.seed)
+  if (rolledFor.current !== payload.seed) {
+    rolledFor.current = payload.seed
+    setParts(rollShareParts())
+  }
+  const post = formatSharePost(parts)
   const native = canNativeShare()
-  const intents = intentUrls(payload.seed, payload.url)
+  const intents = intentUrls(post, payload.url, parts.hook)
 
   useEffect(() => {
     const prev = document.body.style.overflow
@@ -102,7 +109,6 @@ export function SharePanel({ payload, onClose }: Props) {
   // Instagram drop the image when text is included, so Share image… copies
   // the post, toasts a paste reminder, and shares the file only.
   const onNative = async () => {
-    const post = sharePost(payload.seed)
     // text already includes the link after a blank line; don't also pass url or some sheets put the link first
     try {
       const base = { title: payload.label, text: post }
@@ -134,7 +140,6 @@ export function SharePanel({ payload, onClose }: Props) {
 
   const onShareImage = async () => {
     if (!imageBlob) return
-    const post = sharePost(payload.seed)
     const file = await shareImageFile(imageBlob)
     if (!canShareFiles([file])) return
     const copiedOk = await copyText(post)
@@ -168,8 +173,6 @@ export function SharePanel({ payload, onClose }: Props) {
     a.click()
     a.remove()
   }
-
-  const post = sharePost(payload.seed)
 
   const onCopy = async () => {
     const ok = await copyText(post)
